@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gaia HR Diagram — Code Walkthrough</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0b0f1a;
+  --panel:    #111827;
+  --card:     #151d2e;
+  --border:   #1e2d45;
+  --accent:   #4f9cf9;
+  --green:    #34d399;
+  --orange:   #fb923c;
+  --purple:   #a78bfa;
+  --gold:     #fbbf24;
+  --red:      #f87171;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --code-bg:  #0d1117;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Source Serif 4',Georgia,serif;
+  font-size:17px;
+  line-height:1.75;
+}
+
+/* ── TOP BAR ── */
+#topbar{
+  position:fixed;top:0;left:0;right:0;z-index:900;
+  height:3px;
+  background:linear-gradient(90deg,var(--accent),var(--purple),var(--green));
+  transform-origin:left;
+  transform:scaleX(0);
+  transition:transform 0.1s;
+}
+
+/* ── NAV ── */
+nav{
+  position:sticky;top:0;z-index:800;
+  background:rgba(11,15,26,0.92);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);
+  padding:0 40px;
+  display:flex;align-items:center;gap:0;
+  overflow-x:auto;
+}
+.nav-tab{
+  padding:16px 18px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.7rem;
+  letter-spacing:0.08em;
+  color:var(--muted);
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+  white-space:nowrap;
+  transition:all 0.2s;
+  text-decoration:none;
+}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* ── HERO ── */
+.hero{
+  padding:80px 40px 60px;
+  max-width:860px;
+  margin:0 auto;
+  text-align:center;
+}
+.hero-kicker{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.25em;
+  color:var(--accent);text-transform:uppercase;
+  margin-bottom:20px;
+}
+.hero h1{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2.2rem,5vw,4.2rem);
+  font-weight:900;line-height:1.1;
+  letter-spacing:-0.02em;
+  margin-bottom:20px;
+}
+.hero h1 em{color:var(--gold);font-style:italic;}
+.hero p{color:#94a3b8;font-size:1.05rem;max-width:600px;margin:0 auto 32px;}
+
+.pill-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:40px;}
+.pill{
+  padding:5px 14px;border-radius:999px;
+  font-family:'JetBrains Mono',monospace;font-size:0.68rem;
+  letter-spacing:0.08em;
+}
+.pill-blue{background:rgba(79,156,249,0.12);border:1px solid rgba(79,156,249,0.3);color:var(--accent);}
+.pill-green{background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.3);color:var(--green);}
+.pill-purple{background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.3);color:var(--purple);}
+
+/* ── MAIN LAYOUT ── */
+.page{max-width:900px;margin:0 auto;padding:0 40px 100px;}
+
+/* ── MODULE CARD ── */
+.module{
+  margin-bottom:56px;
+  scroll-margin-top:60px;
+}
+.module-header{
+  display:flex;align-items:flex-start;gap:20px;
+  margin-bottom:24px;
+  padding-bottom:20px;
+  border-bottom:1px solid var(--border);
+}
+.module-num{
+  font-family:'Playfair Display',serif;
+  font-size:3.2rem;font-weight:900;line-height:1;
+  color:var(--border);
+  min-width:60px;
+  user-select:none;
+}
+.module-title-block{}
+.module-tag{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.6rem;letter-spacing:0.2em;
+  text-transform:uppercase;
+  color:var(--accent);margin-bottom:6px;
+  display:flex;align-items:center;gap:8px;
+}
+.module-tag::after{content:'';display:block;height:1px;width:30px;background:currentColor;}
+.module-title{
+  font-family:'Playfair Display',serif;
+  font-size:1.6rem;font-weight:700;line-height:1.2;
+}
+.module-subtitle{color:var(--muted);font-size:0.9rem;margin-top:4px;font-style:italic;}
+
+/* ── CONCEPT BOX ── */
+.concept{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-left:4px solid var(--purple);
+  padding:18px 22px;
+  margin:20px 0;
+  border-radius:0 4px 4px 0;
+}
+.concept-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.6rem;letter-spacing:0.2em;
+  color:var(--purple);text-transform:uppercase;
+  margin-bottom:8px;
+}
+.concept p{font-size:0.95rem;color:#c4d0e0;}
+
+/* ── EQUATION ── */
+.equation{
+  background:var(--code-bg);
+  border:1px solid var(--border);
+  padding:16px 24px;
+  margin:16px 0;
+  text-align:center;
+  font-family:'JetBrains Mono',monospace;
+  font-size:1.05rem;
+  color:var(--gold);
+  letter-spacing:0.05em;
+}
+.equation .eq-label{
+  display:block;font-size:0.65rem;color:var(--muted);
+  margin-top:6px;letter-spacing:0.1em;
+}
+
+/* ── CODE BLOCK ── */
+.code-wrapper{
+  position:relative;
+  margin:20px 0;
+}
+.code-label{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-bottom:none;
+  padding:6px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.code-label-text{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.15em;
+  color:var(--muted);
+}
+.copy-btn{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.6rem;letter-spacing:0.1em;
+  background:none;border:1px solid var(--border);
+  color:var(--muted);padding:2px 10px;cursor:pointer;
+  border-radius:2px;transition:all 0.2s;
+}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+pre{
+  background:var(--code-bg);
+  border:1px solid var(--border);
+  padding:20px 22px;
+  overflow-x:auto;
+  margin:0;
+}
+code{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.8rem;
+  line-height:1.65;
+  color:#a8c0d6;
+}
+
+/* Syntax highlighting */
+.kw{color:#c792ea;}
+.fn{color:#82aaff;}
+.str{color:#c3e88d;}
+.cm{color:#4a5568;font-style:italic;}
+.num{color:#f78c6c;}
+.op{color:#89ddff;}
+.cls{color:#ffcb6b;}
+.dec{color:#80cbc4;}
+
+/* ── ANNOTATION STRIP ── */
+.annotation{
+  display:flex;gap:12px;
+  background:rgba(79,156,249,0.05);
+  border:1px solid rgba(79,156,249,0.15);
+  border-left:3px solid var(--accent);
+  padding:12px 16px;
+  margin:4px 0 20px;
+  border-radius:0 3px 3px 0;
+}
+.annotation .ann-icon{font-size:1.1rem;flex-shrink:0;margin-top:2px;}
+.annotation p{font-size:0.88rem;color:#8ca8c8;margin:0;line-height:1.6;}
+.annotation strong{color:var(--accent);}
+
+.annotation.warn{
+  background:rgba(251,146,60,0.05);
+  border-color:rgba(251,146,60,0.15);
+  border-left-color:var(--orange);
+}
+.annotation.warn p{color:#c8956a;}
+.annotation.warn strong{color:var(--orange);}
+
+.annotation.success{
+  background:rgba(52,211,153,0.05);
+  border-color:rgba(52,211,153,0.15);
+  border-left-color:var(--green);
+}
+.annotation.success p{color:#6ab8a0;}
+.annotation.success strong{color:var(--green);}
+
+/* ── VARIABLE TABLE ── */
+.var-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:0.88rem;}
+.var-table th{
+  text-align:left;padding:8px 12px;
+  font-family:'JetBrains Mono',monospace;font-size:0.65rem;
+  letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--muted);border-bottom:1px solid var(--border);
+}
+.var-table td{padding:8px 12px;border-bottom:1px solid rgba(30,45,69,0.5);}
+.var-table tr:last-child td{border-bottom:none;}
+.var-name{font-family:'JetBrains Mono',monospace;color:var(--accent);font-size:0.82rem;}
+.var-type{font-family:'JetBrains Mono',monospace;color:var(--purple);font-size:0.78rem;}
+.var-desc{color:#8a9ab5;}
+
+/* ── QUIZ ── */
+.quiz{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-top:3px solid var(--gold);
+  padding:22px 26px;
+  margin-top:28px;
+}
+.quiz-title{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.2em;
+  color:var(--gold);text-transform:uppercase;
+  margin-bottom:14px;display:flex;align-items:center;gap:8px;
+}
+.quiz ol{padding-left:20px;}
+.quiz li{color:#94a3b8;font-size:0.92rem;padding:5px 0;}
+.quiz li strong{color:var(--text);}
+
+/* ── OUTPUT PREVIEW ── */
+.output-preview{
+  border:1px solid var(--border);
+  background:#000510;
+  padding:16px;
+  margin:16px 0;
+  text-align:center;
+  font-style:italic;
+  color:var(--muted);
+  font-size:0.85rem;
+}
+
+/* ── FLOW DIAGRAM ── */
+.flow{
+  display:flex;flex-wrap:wrap;align-items:center;gap:0;
+  margin:20px 0;
+  background:var(--code-bg);
+  border:1px solid var(--border);
+  padding:16px 20px;
+}
+.flow-step{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:3px;
+  padding:8px 14px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.72rem;
+  color:var(--text);
+  text-align:center;
+}
+.flow-arrow{
+  color:var(--muted);
+  font-size:1.2rem;
+  padding:0 6px;
+}
+
+/* ── DIVIDER ── */
+.divider{
+  border:none;
+  border-top:1px solid var(--border);
+  margin:48px 0;
+}
+
+/* ── SUMMARY TABLE ── */
+.summary-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:14px;
+  margin:24px 0;
+}
+.summary-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  padding:16px 18px;
+}
+.summary-card .sc-num{
+  font-family:'Playfair Display',serif;
+  font-size:2rem;font-weight:700;
+  color:var(--accent);
+}
+.summary-card .sc-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.12em;
+  color:var(--muted);text-transform:uppercase;
+}
+.summary-card .sc-desc{font-size:0.85rem;color:#8a9ab5;margin-top:4px;}
+
+@media(max-width:680px){
+  nav{padding:0 16px;}
+  .page,.hero{padding-left:20px;padding-right:20px;}
+  .module-num{font-size:2rem;min-width:40px;}
+}
+</style>
+</head>
+<body>
+
+<div id="topbar"></div>
+
+<nav>
+  <a class="nav-tab active" href="#mod0">Overview</a>
+  <a class="nav-tab" href="#mod1">1 · Libraries</a>
+  <a class="nav-tab" href="#mod2">2 · ADQL Query</a>
+  <a class="nav-tab" href="#mod3">3 · Filtering</a>
+  <a class="nav-tab" href="#mod4">4 · Abs Magnitude</a>
+  <a class="nav-tab" href="#mod5">5 · HR Plot</a>
+  <a class="nav-tab" href="#mod6">6 · Annotations</a>
+  <a class="nav-tab" href="#mod7">7 · Reflect</a>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<div class="hero" id="mod0">
+  <div class="hero-kicker">Week 8 Lab · Dwight School London</div>
+  <h1>Plotting the<br><em>Hertzsprung-Russell</em><br>Diagram with Gaia</h1>
+  <p>A module-by-module walkthrough of every line of Python used to go from a database query to a publication-quality star diagram.</p>
+  <div class="pill-row">
+    <span class="pill pill-blue">astroquery · ADQL</span>
+    <span class="pill pill-blue">pandas · numpy</span>
+    <span class="pill pill-green">matplotlib</span>
+    <span class="pill pill-purple">Gaia DR3 · 1.5 billion stars</span>
+  </div>
+</div>
+
+<!-- ═══ PIPELINE OVERVIEW ═══ -->
+<div class="page">
+
+<div class="flow">
+  <div class="flow-step">📡 Query Gaia TAP</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step">🔍 Quality Filter</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step">📐 Abs. Magnitude</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step">📊 HR Diagram</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step">🔖 Annotate Populations</div>
+</div>
+
+<div class="summary-grid">
+  <div class="summary-card">
+    <div class="sc-num">~5,000</div>
+    <div class="sc-label">Stars queried</div>
+    <div class="sc-desc">Filtered from 1.5 billion in Gaia DR3</div>
+  </div>
+  <div class="summary-card">
+    <div class="sc-num">7</div>
+    <div class="sc-label">Code modules</div>
+    <div class="sc-desc">Each a self-contained step</div>
+  </div>
+  <div class="summary-card">
+    <div class="sc-num">3</div>
+    <div class="sc-label">Populations</div>
+    <div class="sc-desc">Main sequence, red giants, white dwarfs</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ════════════════════════════════════ MODULE 1 ════════════════════════════════════ -->
+<div class="module" id="mod1">
+  <div class="module-header">
+    <div class="module-num">01</div>
+    <div class="module-title-block">
+      <div class="module-tag">Setup</div>
+      <div class="module-title">Install &amp; Import Libraries</div>
+      <div class="module-subtitle">What each package does and why we need it</div>
+    </div>
+  </div>
+
+  <p>Every Python data-science project begins with <strong>imports</strong> — loading in pre-written code so we don't have to invent everything from scratch. Think of it like selecting your instruments before starting an experiment.</p>
+
+  <div class="code-wrapper">
+    <div class="code-label">
+      <span class="code-label-text">PYTHON · module_01_imports.py</span>
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+    </div>
+    <pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np            <span class="cm"># numerical arrays and maths</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd            <span class="cm"># tables (like Excel, but in code)</span>
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt  <span class="cm"># plotting</span>
+<span class="kw">import</span> matplotlib.colors <span class="kw">as</span> mcolors
+<span class="kw">from</span> matplotlib.colors <span class="kw">import</span> LinearSegmentedColormap
+<span class="kw">from</span> scipy.stats <span class="kw">import</span> gaussian_kde
+
+<span class="kw">try</span>:
+    <span class="kw">from</span> astroquery.gaia <span class="kw">import</span> Gaia   <span class="cm"># ESA Gaia TAP interface</span>
+    ASTROQUERY_AVAILABLE <span class="op">=</span> <span class="cls">True</span>
+<span class="kw">except</span> <span class="cls">ImportError</span>:
+    ASTROQUERY_AVAILABLE <span class="op">=</span> <span class="cls">False</span>     <span class="cm"># fall back to synthetic data</span></code></pre>
+  </div>
+
+  <div class="annotation">
+    <div class="ann-icon">💡</div>
+    <p><strong>try / except</strong> — The <code>try</code> block runs first. If it fails (e.g. astroquery isn't installed), Python catches the error silently and runs the <code>except</code> block instead. This makes your code robust — it degrades gracefully rather than crashing.</p>
+  </div>
+
+  <table class="var-table">
+    <tr><th>Library</th><th>Alias</th><th>What it does here</th></tr>
+    <tr>
+      <td class="var-name">numpy</td>
+      <td class="var-type">np</td>
+      <td class="var-desc">Fast maths on arrays (log, exp, square root across 5000 values at once)</td>
+    </tr>
+    <tr>
+      <td class="var-name">pandas</td>
+      <td class="var-type">pd</td>
+      <td class="var-desc">Stores our star catalogue as a DataFrame — rows=stars, columns=measurements</td>
+    </tr>
+    <tr>
+      <td class="var-name">matplotlib</td>
+      <td class="var-type">plt</td>
+      <td class="var-desc">All plotting: scatter, axis labels, colour maps, annotations</td>
+    </tr>
+    <tr>
+      <td class="var-name">astroquery.gaia</td>
+      <td class="var-type">Gaia</td>
+      <td class="var-desc">Sends ADQL queries to the ESA Gaia archive and returns results</td>
+    </tr>
+  </table>
+
+  <div class="quiz">
+    <div class="quiz-title">✦ Check your understanding</div>
+    <ol>
+      <li>What does <code>import numpy as np</code> achieve? Why use <code>np</code> as a shorthand?</li>
+      <li>If astroquery is not installed, what does Python do with the code inside <code>except</code>?</li>
+      <li>Why might <code>from scipy.stats import gaussian_kde</code> be preferred over <code>import scipy</code>?</li>
+    </ol>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ════════════════════════════════════ MODULE 2 ════════════════════════════════════ -->
+<div class="module" id="mod2">
+  <div class="module-header">
+    <div class="module-num">02</div>
+    <div class="module-title-block">
+      <div class="module-tag">Data Acquisition</div>
+      <div class="module-title">Querying Gaia with ADQL</div>
+      <div class="module-subtitle">Astronomical Data Query Language — SQL for the stars</div>
+    </div>
+  </div>
+
+  <div class="concept">
+    <div class="concept-label">What is ADQL?</div>
+    <p>ADQL (Astronomical Data Query Language) is essentially SQL — the same language used to query any large database — with extra functions for spherical sky coordinates. The Gaia archive stores ~1.5 billion rows. We can't download all of it, so we send a precise request and get back only the stars we need.</p>
+  </div>
+
+  <div class="code-wrapper">
+    <div class="code-label">
+      <span class="code-label-text">PYTHON · module_02_query.py</span>
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+    </div>
+    <pre><code>ADQL_QUERY <span class="op">=</span> <span class="str">"""
+SELECT TOP 5000
+  source_id,
+  parallax,
+  parallax_error,
+  parallax_over_noise,
+  phot_g_mean_mag,
+  bp_rp,
+  teff_gspphot
+FROM gaiadr3.gaia_source
+WHERE parallax > 5
+  AND parallax_over_noise > 10
+  AND phot_g_mean_mag IS NOT NULL
+  AND bp_rp IS NOT NULL
+"""</span>
+
+<span class="cm"># Send the query to ESA's TAP server</span>
+job <span class="op">=</span> Gaia.<span class="fn">launch_job</span>(ADQL_QUERY, verbose<span class="op">=</span><span class="cls">False</span>)
+raw <span class="op">=</span> job.<span class="fn">get_results</span>()           <span class="cm"># returns an astropy Table</span>
+df_raw <span class="op">=</span> raw.<span class="fn">to_pandas</span>()          <span class="cm"># convert to pandas DataFrame</span></code></pre>
+  </div>
+
+  <div class="annotation">
+    <div class="ann-icon">🔍</div>
+    <p><strong>SELECT TOP 5000</strong> — limits the result to 5,000 rows. Without this, the query could return millions of rows and take hours. For learning, 5,000 is more than enough to see all stellar populations.</p>
+  </div>
+
+  <p style="margin:16px 0 8px;"><strong>Understanding the WHERE clause — each filter explained:</strong></p>
+
+  <table class="var-table">
+    <tr><th>Filter</th><th>Meaning</th><th>Why it matters</th></tr>
+    <tr>
+      <td class="var-name">parallax &gt; 5</td>
+      <td class="var-type">mas</td>
+      <td class="var-desc">Keeps only stars within ~200 pc. More distant stars have tiny parallaxes that are hard to measure accurately.</td>
+    </tr>
+    <tr>
+      <td class="var-name">parallax_over_noise &gt; 10</td>
+      <td class="var-type">ratio</td>
+      <td class="var-desc">Signal-to-noise cut — the parallax is measured to better than 10% precision. Low-SNR measurements give unreliable distances.</td>
+    </tr>
+    <tr>
+      <td class="var-name">phot_g_mean_mag IS NOT NULL</td>
+      <td class="var-type">check</td>
+      <td class="var-desc">Removes stars without a brightness measurement — we can't place them on the diagram without it.</td>
+    </tr>
+    <tr>
+      <td class="var-name">bp_rp IS NOT NULL</td>
+      <td class="var-type">check</td>
+      <td class="var-desc">Removes stars without a colour — the x-axis would be undefined.</td>
+    </tr>
+  </table>
+
+  <div class="annotation warn">
+    <div class="ann-icon">⚠️</div>
+    <p><strong>Network blocked?</strong> School networks often block external connections. Run the <strong>fallback cell</strong> in the notebook — it generates 2,000 synthetic stars with exactly the same column structure as real Gaia data. All subsequent code is identical.</p>
+  </div>
+
+  <div class="concept">
+    <div class="concept-label">Columns we request and why</div>
+    <p><strong>parallax</strong> — to compute distance. <strong>phot_g_mean_mag</strong> — apparent brightness in Gaia's G-band. <strong>bp_rp</strong> — colour index (blue flux minus red flux); the x-axis of the HR diagram. <strong>teff_gspphot</strong> — estimated temperature from Gaia's spectral fitting (used for the secondary axis).</p>
+  </div>
+
+  <div class="quiz">
+    <div class="quiz-title">✦ Check your understanding</div>
+    <ol>
+      <li>Why do we limit the query with <code>SELECT TOP 5000</code>?</li>
+      <li>A star has parallax = 2 mas. Would it pass the <code>parallax &gt; 5</code> filter? What does this say about its distance?</li>
+      <li>What is the difference between <code>Gaia.launch_job()</code> and <code>job.get_results()</code>?</li>
+      <li>What does <code>.to_pandas()</code> do and why is pandas more convenient than an astropy Table for this work?</li>
+    </ol>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ════════════════════════════════════ MODULE 3 ════════════════════════════════════ -->
+<div class="module" id="mod3">
+  <div class="module-header">
+    <div class="module-num">03</div>
+    <div class="module-title-block">
+      <div class="module-tag">Data Cleaning</div>
+      <div class="module-title">Quality Filtering with Pandas</div>
+      <div class="module-subtitle">Real data is always messy. We fix that systematically.</div>
+    </div>
+  </div>
+
+  <p>Even after the WHERE clause in ADQL, the downloaded data still needs cleaning. <strong>Boolean indexing</strong> in pandas lets us filter rows using conditions — just like Excel AutoFilter, but in one line of code.</p>
+
+  <div class="code-wrapper">
+    <div class="code-label">
+      <span class="code-label-text">PYTHON · module_03_filtering.py</span>
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+    </div>
+    <pre><code>df <span class="op">=</span> df_raw.<span class="fn">copy</span>()              <span class="cm"># never modify the raw data directly</span>
+
+<span class="cm"># Step 1: remove rows where key columns are NaN</span>
+required <span class="op">=</span> [<span class="str">'bp_rp'</span>, <span class="str">'phot_g_mean_mag'</span>, <span class="str">'parallax'</span>]
+df <span class="op">=</span> df.<span class="fn">dropna</span>(subset<span class="op">=</span>required)
+
+<span class="cm"># Step 2: positive parallax only (negative = noise artefact)</span>
+df <span class="op">=</span> df[df[<span class="str">'parallax'</span>] <span class="op">></span> <span class="num">0</span>]
+df <span class="op">=</span> df[df[<span class="str">'parallax_over_noise'</span>] <span class="op">></span> <span class="num">10</span>]
+
+<span class="cm"># Step 3: sensible colour-index range (-1 to 5 covers all real stars)</span>
+df <span class="op">=</span> df[(df[<span class="str">'bp_rp'</span>] <span class="op">></span> <span class="op">-</span><span class="num">1.0</span>) <span class="op">&</span> (df[<span class="str">'bp_rp'</span>] <span class="op"><</span> <span class="num">5.0</span>)]
+
+<span class="cm"># Step 4: compute distance in parsecs</span>
+df[<span class="str">'distance_pc'</span>] <span class="op">=</span> <span class="num">1000.0</span> <span class="op">/</span> df[<span class="str">'parallax'</span>]
+
+<span class="cm"># Step 5: keep only stars where fractional parallax error < 10%</span>
+df[<span class="str">'parallax_frac_err'</span>] <span class="op">=</span> df[<span class="str">'parallax_error'</span>] <span class="op">/</span> df[<span class="str">'parallax'</span>]
+df_clean <span class="op">=</span> df[df[<span class="str">'parallax_frac_err'</span>] <span class="op"><</span> <span class="num">0.10</span>].<span class="fn">copy</span>()</code></pre>
+  </div>
+
+  <div class="annotation">
+    <div class="ann-icon">💡</div>
+    <p><strong>Why <code>.copy()</code>?</strong> In pandas, slicing a DataFrame sometimes creates a <em>view</em> (a window into the original data) rather than an independent copy. If you then modify the slice, you get a <code>SettingWithCopyWarning</code>. Calling <code>.copy()</code> avoids this by making a fully independent DataFrame.</p>
+  </div>
+
+  <p style="margin:16px 0 8px;"><strong>How boolean indexing works:</strong></p>
+
+  <div class="code-wrapper">
+    <div class="code-label">
+      <span class="code-label-text">CONCEPT · boolean indexing explained</span>
+    </div>
+    <pre><code><span class="cm"># This expression creates a Series of True/False values</span>
+mask <span class="op">=</span> df[<span class="str">'parallax'</span>] <span class="op">></span> <span class="num">0</span>
+<span class="cm"># e.g.  [True, False, True, True, False, ...]</span>
+
+<span class="cm"># Passing it back into df[] keeps only the True rows</span>
+df <span class="op">=</span> df[mask]
+
+<span class="cm"># Combining conditions: & means AND, | means OR</span>
+df <span class="op">=</span> df[(df[<span class="str">'bp_rp'</span>] <span class="op">></span> <span class="op">-</span><span class="num">1</span>) <span class="op">&</span> (df[<span class="str">'bp_rp'</span>] <span class="op"><</span> <span class="num">5</span>)]
+<span class="cm"># Note: parentheses around each condition are required!</span></code></pre>
+  </div>
+
+  <div class="annotation warn">
+    <div class="ann-icon">⚠️</div>
+    <p><strong>Common mistake:</strong> Writing <code>df['parallax'] &gt; 0 and df['parallax'] &lt; 100</code> using Python's <code>and</code>. This raises an error — use <code>&amp;</code> (bitwise AND) instead, with brackets around each comparison.</p>
+  </div>
+
+  <div class="concept">
+    <div class="concept-label">Distance formula</div>
+    <p>Parallax <strong>ϖ</strong> is measured in <strong>milliarcseconds</strong> (mas). One arcsecond of parallax = 1 parsec. So:</p>
+  </div>
+  <div class="equation">
+    d (pc) = 1000 / ϖ (mas)
+    <span class="eq-label">The factor of 1000 converts mas → arcseconds: 1 arcsec parallax = 1 pc distance</span>
+  </div>
+
+  <div class="quiz">
+    <div class="quiz-title">✦ Check your understanding</div>
+    <ol>
+      <li>A star has parallax = 20 mas. What is its distance in parsecs?</li>
+      <li>Why can't we use a negative parallax to compute distance?</li>
+      <li>What does <code>df.dropna(subset=['bp_rp'])</code> do, and when would a star have a NaN colour index?</li>
+      <li>Explain in plain English what the <code>parallax_frac_err &lt; 0.10</code> cut achieves.</li>
+    </ol>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ════════════════════════════════════ MODULE 4 ════════════════════════════════════ -->
+<div class="module" id="mod4">
+  <div class="module-header">
+    <div class="module-num">04</div>
+    <div class="module-title-block">
+      <div class="module-tag">Physics + Maths</div>
+      <div class="module-title">Computing Absolute Magnitude</div>
+      <div class="module-subtitle">The distance modulus — correcting for how far away each star is</div>
+    </div>
+  </div>
+
+  <div class="concept">
+    <div class="concept-label">Apparent vs Absolute Magnitude</div>
+    <p><strong>Apparent magnitude</strong> (m) is how bright a star looks from Earth — it depends on both the star's intrinsic luminosity <em>and</em> its distance. A very bright star far away can look fainter than a dim star that's close. <strong>Absolute magnitude</strong> (M) removes this bias — it's the brightness every star would have if we placed it at exactly 10 parsecs from Earth. This lets us compare stars fairly.</p>
+  </div>
+
+  <div class="equation">
+    M = m − 5 log₁₀(d) + 5
+    <span class="eq-label">Distance modulus formula · d in parsecs · log base 10</span>
+  </div>
+
+  <div class="code-wrapper">
+    <div class="code-label">
+      <span class="code-label-text">PYTHON · module_04_absolute_magnitude.py</span>
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+    </div>
+    <pre><code><span class="cm"># numpy applies log10 element-wise to all 5000 distances at once</span>
+df_clean[<span class="str">'absolute_g_mag'</span>] <span class="op">=</span> (
+    df_clean[<span class="str">'phot_g_mean_mag'</span>]          <span class="cm"># apparent magnitude m</span>
+    <span class="op">-</span> <span class="num">5</span> <span class="op">*</span> np.<span class="fn">log10</span>(df_clean[<span class="str">'distance_pc'</span>]) <span class="cm"># − 5 log₁₀(d)</span>
+    <span class="op">+</span> <span class="num">5</span>                                    <span class="cm"># + 5</span>
+)
+
+<span class="cm"># Verify: Our Sun has M_G ≈ 4.83</span>
+<span class="cm"># A star brighter than the Sun has M < 4.83 (smaller = brighter)</span>
+print(df_clean[<span class="str">'absolute_g_mag'</span>].<span class="fn">describe</span>())</code></pre>
+  </div>
+
+  <div class="annotation">
+    <div class="ann-icon">💡</div>
+    <p><strong>The magnitude scale is backwards.</strong> Hipparchus (190 BC) defined bright stars as "first magnitude" and faint ones as "sixth magnitude." We're stuck with this convention. <strong>Lower number = brighter star.</strong> The Sun's absolute magnitude is 4.83. Sirius (very bright) is 1.42. Betelgeuse is −5.85.</p>
+  </div>
+
+  <p style="margin:20px 0 12px;"><strong>Worked example — tracing the formula:</strong></p>
+
+  <div class="code-wrapper">
+    <div class="code-label">
+      <span class="code-label-text">EXAMPLE · calculating M for a specific star</span>
+    </div>
+    <pre><code><span class="cm"># Star with apparent magnitude m = 8.5, distance d = 50 pc</span>
+m <span class="op">=</span> <span class="num">8.5</span>
+d <span class="op">=</span> <span class="num">50</span>   <span class="cm"># parsecs</span>
+
+M <span class="op">=</span> m <span class="op">-</span> <span class="num">5</span> <span class="op">*</span> np.<span class="fn">log10</span>(d) <span class="op">+</span> <span class="num">5</span>
+<span class="cm"># = 8.5 - 5 * log10(50) + 5</span>
+<span class="cm"># = 8.5 - 5 * 1.699 + 5</span>
+<span class="cm"># = 8.5 - 8.495 + 5</span>
+<span class="cm"># = 5.0</span>
+print(<span class="fn">f</span><span class="str">"Absolute magnitude: {M:.2f}"</span>)  <span class="cm"># → 5.00</span>
+
+<span class="cm"># This is slightly fainter than the Sun — a K-dwarf type star</span></code></pre>
+  </div>
+
+  <div class="quiz">
+    <div class="quiz-title">✦ Check your understanding</div>
+    <ol>
+      <li>A star has m = 6.0 and lies 100 pc away. Calculate its absolute magnitude M by hand.</li>
+      <li>Two stars have the same apparent magnitude. Star A is 10 pc away; Star B is 100 pc away. Which has the higher intrinsic luminosity? By how much (in magnitudes)?</li>
+      <li>Why does <code>np.log10()</code> work on a whole column without a loop?</li>
+      <li>If M = −2 and m = 8, what is the distance to the star? (rearrange the formula)</li>
+    </ol>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ════════════════════════════════════ MODULE 5 ════════════════════════════════════ -->
+<div class="module" id="mod5">
+  <div class="module-header">
+    <div class="module-num">05</div>
+    <div class="module-title-block">
+      <div class="module-tag">Visualisation</div>
+      <div class="module-title">Plotting the HR Diagram</div>
+      <div class="module-subtitle">Scatter plot · colour maps · inverted axes</div>
+    </div>
+  </div>
+
+  <p>The Hertzsprung-Russell diagram is one of the most important plots in all of science. Two quantities — temperature (via colour index) and intrinsic brightness (absolute magnitude) — reveal the entire life story of stars.</p>
+
+  <div class="code-wrapper">
+    <div class="code-label">
+      <span class="code-label-text">PYTHON · module_05_plot.py</span>
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+    </div>
+    <pre><code><span class="kw">from</span> matplotlib.colors <span class="kw">import</span> LinearSegmentedColormap
+
+<span class="cm"># ── 1. Build a colour map that matches real star colours ──────────────────</span>
+star_cmap <span class="op">=</span> LinearSegmentedColormap.<span class="fn">from_list</span>(
+    <span class="str">'star_colours'</span>,
+    [<span class="str">'#9bb0ff'</span>,   <span class="cm"># O/B stars: blue-white (very hot)</span>
+     <span class="str">'#f8f7ff'</span>,   <span class="cm"># A stars: white</span>
+     <span class="str">'#fff4ea'</span>,   <span class="cm"># F/G stars: pale yellow (like the Sun)</span>
+     <span class="str">'#ffd2a1'</span>,   <span class="cm"># K stars: orange</span>
+     <span class="str">'#ff6000'</span>],  <span class="cm"># M stars: deep red (cool)</span>
+    N<span class="op">=</span><span class="num">512</span>
+)
+
+<span class="cm"># ── 2. Create the figure ──────────────────────────────────────────────────</span>
+fig, ax <span class="op">=</span> plt.<span class="fn">subplots</span>(figsize<span class="op">=</span>(<span class="num">10</span>, <span class="num">12</span>))
+
+<span class="cm"># ── 3. Scatter plot — every star is one point ─────────────────────────────</span>
+scatter <span class="op">=</span> ax.<span class="fn">scatter</span>(
+    df_clean[<span class="str">'bp_rp'</span>],           <span class="cm"># x: colour index (blue left, red right)</span>
+    df_clean[<span class="str">'absolute_g_mag'</span>], <span class="cm"># y: intrinsic brightness</span>
+    c<span class="op">=</span>df_clean[<span class="str">'bp_rp'</span>],         <span class="cm"># colour each point by bp_rp</span>
+    cmap<span class="op">=</span>star_cmap,
+    vmin<span class="op">=</span><span class="op">-</span><span class="num">0.5</span>, vmax<span class="op">=</span><span class="num">3.5</span>,         <span class="cm"># anchor colour scale</span>
+    s<span class="op">=</span><span class="num">2</span>,                         <span class="cm"># point size (pixels)</span>
+    alpha<span class="op">=</span><span class="num">0.5</span>,                    <span class="cm"># 50% transparent → overlapping stars show up</span>
+    rasterized<span class="op">=</span><span class="cls">True</span>               <span class="cm"># renders as image pixels, not SVG vectors</span>
+)
+
+<span class="cm"># ── 4. Invert y-axis (brighter = lower magnitude number = top of plot) ────</span>
+ax.<span class="fn">invert_yaxis</span>()
+
+<span class="cm"># ── 5. Labels and formatting ──────────────────────────────────────────────</span>
+ax.<span class="fn">set_xlabel</span>(<span class="str">'Colour Index  (BP − RP)'</span>, fontsize<span class="op">=</span><span class="num">14</span>)
+ax.<span class="fn">set_ylabel</span>(<span class="str">'Absolute Magnitude  M_G'</span>, fontsize<span class="op">=</span><span class="num">14</span>)
+ax.<span class="fn">set_title</span>(<span class="str">'Hertzsprung–Russell Diagram\nGaia DR3 Nearby Stars'</span>, fontsize<span class="op">=</span><span class="num">16</span>)
+ax.<span class="fn">grid</span>(<span class="cls">True</span>, alpha<span class="op">=</span><span class="num">0.3</span>)
+
+<span class="cm"># ── 6. Colourbar ──────────────────────────────────────────────────────────</span>
+cbar <span class="op">=</span> fig.<span class="fn">colorbar</span>(scatter, ax<span class="op">=</span>ax, pad<span class="op">=</span><span class="num">0.02</span>, fraction<span class="op">=</span><span class="num">0.04</span>)
+cbar.<span class="fn">set_label</span>(<span class="str">'BP−RP (blue ← → red)'</span>)
+
+plt.<span class="fn">tight_layout</span>()
+plt.<span class="fn">show</span>()</code></pre>
+  </div>
+
+  <div class="annotation">
+    <div class="ann-icon">💡</div>
+    <p><strong>Why <code>invert_yaxis()</code>?</strong> Astronomical magnitude runs backwards — the Sun's absolute magnitude is +4.83, but Rigel (intrinsically very bright) is −7. Without inverting, brighter stars would be at the bottom, which is counter-intuitive. Inverting puts the most luminous stars at the top.</p>
+  </div>
+
+  <div class="annotation success">
+    <div class="ann-icon">🌟</div>
+    <p><strong>Reading the diagram:</strong> You should see a clear diagonal stripe — the <strong>main sequence</strong> — running from upper-left (blue, bright, hot, massive) to lower-right (red, dim, cool, low-mass). Our Sun sits roughly in the middle of this band.</p>
+  </div>
+
+  <table class="var-table">
+    <tr><th>Parameter</th><th>Value</th><th>Effect</th></tr>
+    <tr><td class="var-name">s=2</td><td class="var-type">pixels</td><td class="var-desc">Point size — small because 5,000 overlapping dots would hide structure if large</td></tr>
+    <tr><td class="var-name">alpha=0.5</td><td class="var-type">0–1</td><td class="var-desc">Transparency — dense regions become bright, sparse regions remain faint</td></tr>
+    <tr><td class="var-name">vmin / vmax</td><td class="var-type">colour scale</td><td class="var-desc">Anchors the colourmap — without this, one extreme outlier could compress all colour variation</td></tr>
+    <tr><td class="var-name">rasterized=True</td><td class="var-type">render mode</td><td class="var-desc">Converts scatter to pixels in PDF/SVG output — much smaller file size for thousands of points</td></tr>
+  </table>
+
+  <div class="quiz">
+    <div class="quiz-title">✦ Check your understanding</div>
+    <ol>
+      <li>What does <code>ax.invert_yaxis()</code> do and why is it necessary for astronomical magnitude?</li>
+      <li>We set <code>c=df_clean['bp_rp']</code>. What does this parameter control in the scatter plot?</li>
+      <li>Why use <code>alpha=0.5</code> rather than <code>alpha=1.0</code>?</li>
+      <li>If you changed <code>figsize=(10,12)</code> to <code>(12,5)</code>, how would the diagram change visually?</li>
+    </ol>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ════════════════════════════════════ MODULE 6 ════════════════════════════════════ -->
+<div class="module" id="mod6">
+  <div class="module-header">
+    <div class="module-num">06</div>
+    <div class="module-title-block">
+      <div class="module-tag">Classification + Annotation</div>
+      <div class="module-title">Labelling Stellar Populations</div>
+      <div class="module-subtitle">Apply-based classification · secondary axes · annotation arrows</div>
+    </div>
+  </div>
+
+  <div class="code-wrapper">
+    <div class="code-label">
+      <span class="code-label-text">PYTHON · module_06a_classify.py</span>
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+    </div>
+    <pre><code><span class="cm"># Define a function that classifies a single row</span>
+<span class="kw">def</span> <span class="fn">classify_star</span>(row):
+    c <span class="op">=</span> row[<span class="str">'bp_rp'</span>]          <span class="cm"># colour index</span>
+    m <span class="op">=</span> row[<span class="str">'absolute_g_mag'</span>] <span class="cm"># absolute magnitude</span>
+
+    <span class="kw">if</span> m <span class="op">></span> <span class="num">10</span> <span class="kw">and</span> c <span class="op"><</span> <span class="num">1.5</span>:    <span class="cm"># faint + blue-ish → white dwarf</span>
+        <span class="kw">return</span> <span class="str">'white_dwarf'</span>
+    <span class="kw">if</span> m <span class="op"><</span> <span class="num">3</span> <span class="kw">and</span> c <span class="op">></span> <span class="num">0.8</span>:     <span class="cm"># bright + red → red giant</span>
+        <span class="kw">return</span> <span class="str">'red_giant'</span>
+    <span class="kw">return</span> <span class="str">'main_sequence'</span>      <span class="cm"># everything else</span>
+
+<span class="cm"># Apply the function to every row — returns a new column</span>
+df_clean[<span class="str">'population'</span>] <span class="op">=</span> df_clean.<span class="fn">apply</span>(classify_star, axis<span class="op">=</span><span class="num">1</span>)
+
+<span class="cm"># axis=1 means "apply to each ROW" (axis=0 would be each column)</span>
+print(df_clean[<span class="str">'population'</span>].<span class="fn">value_counts</span>())</code></pre>
+  </div>
+
+  <div class="annotation">
+    <div class="ann-icon">💡</div>
+    <p><strong><code>df.apply(func, axis=1)</code></strong> — calls your function once for each row, passing that row as a pandas Series. The return values are collected into a new column. It's equivalent to a for loop over rows, but cleaner to write.</p>
+  </div>
+
+  <div class="code-wrapper">
+    <div class="code-label">
+      <span class="code-label-text">PYTHON · module_06b_annotation.py · selected key lines</span>
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+    </div>
+    <pre><code><span class="cm"># ── Sun marker ─────────────────────────────────────────────────────────────</span>
+ax.<span class="fn">plot</span>(
+    <span class="num">0.82</span>, <span class="num">4.83</span>,           <span class="cm"># Sun's bp_rp and absolute G magnitude</span>
+    marker<span class="op">=</span><span class="str">'*'</span>,
+    markersize<span class="op">=</span><span class="num">18</span>,
+    color<span class="op">=</span><span class="str">'#f5c842'</span>,       <span class="cm"># gold</span>
+    zorder<span class="op">=</span><span class="num">10</span>             <span class="cm"># draw on top of scatter points</span>
+)
+ax.<span class="fn">annotate</span>(
+    <span class="str">'☀ Our Sun'</span>,
+    xy<span class="op">=</span>(<span class="num">0.82</span>, <span class="num">4.83</span>),      <span class="cm"># the point to annotate</span>
+    xytext<span class="op">=</span>(<span class="num">1.4</span>, <span class="num">4.3</span>),    <span class="cm"># where to place the text label</span>
+    arrowprops<span class="op">=</span><span class="fn">dict</span>(arrowstyle<span class="op">=</span><span class="str">'->'</span>, color<span class="op">=</span><span class="str">'#f5c842'</span>, lw<span class="op">=</span><span class="num">1.2</span>)
+)
+
+<span class="cm"># ── Secondary x-axis (temperature) ─────────────────────────────────────────</span>
+ax2 <span class="op">=</span> ax.<span class="fn">twiny</span>()           <span class="cm"># create a second axis sharing the same y-axis</span>
+ax2.<span class="fn">set_xlim</span>(ax.<span class="fn">get_xlim</span>()) <span class="cm"># must match the primary axis range</span>
+ax2.<span class="fn">set_xticks</span>(bp_rp_ticks)
+ax2.<span class="fn">set_xticklabels</span>([<span class="fn">f</span><span class="str">'{t:,}'</span> <span class="kw">for</span> t <span class="kw">in</span> teff_approx])
+ax2.<span class="fn">set_xlabel</span>(<span class="str">'Approximate T_eff (K)  → cooler'</span>)</code></pre>
+  </div>
+
+  <div class="annotation">
+    <div class="ann-icon">💡</div>
+    <p><strong><code>ax.twiny()</code></strong> creates a <em>twin</em> axis that shares the same y-axis but has an independent x-axis at the top of the plot. We use it to show temperature in Kelvin alongside the colour index — both describe the same physical quantity on the x-axis, just in different units.</p>
+  </div>
+
+  <table class="var-table">
+    <tr><th>Annotation tool</th><th>Used for</th></tr>
+    <tr><td class="var-name">ax.annotate()</td><td class="var-desc">Text label with optional arrow — for pointing to features like the Sun's position</td></tr>
+    <tr><td class="var-name">ax.text()</td><td class="var-desc">Text at specific coordinates, no arrow — for labels like spectral class letters</td></tr>
+    <tr><td class="var-name">ax.twiny()</td><td class="var-desc">Second x-axis at the top, sharing the y-axis — to show temperature alongside bp_rp</td></tr>
+    <tr><td class="var-name">zorder=10</td><td class="var-desc">Drawing order — higher values appear in front of lower-value elements</td></tr>
+  </table>
+
+  <div class="quiz">
+    <div class="quiz-title">✦ Check your understanding</div>
+    <ol>
+      <li>What does <code>axis=1</code> mean in <code>df.apply(classify_star, axis=1)</code>?</li>
+      <li>A star has M = 1.5 and bp_rp = 1.1. Which population does <code>classify_star</code> assign to it? Trace through the <code>if</code> statements.</li>
+      <li>What is <code>ax.twiny()</code> and why must you call <code>ax2.set_xlim(ax.get_xlim())</code> afterwards?</li>
+      <li>The Sun's bp_rp ≈ 0.82 corresponds to roughly 5800 K. Using the formula <code>teff ≈ 10000 × exp(−0.5 × bp_rp)</code>, verify this approximately.</li>
+    </ol>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ════════════════════════════════════ MODULE 7 ════════════════════════════════════ -->
+<div class="module" id="mod7">
+  <div class="module-header">
+    <div class="module-num">07</div>
+    <div class="module-title-block">
+      <div class="module-tag">Reflection</div>
+      <div class="module-title">Statistics &amp; Lab-Book Questions</div>
+      <div class="module-subtitle">What does your diagram actually tell you about the universe?</div>
+    </div>
+  </div>
+
+  <div class="code-wrapper">
+    <div class="code-label">
+      <span class="code-label-text">PYTHON · module_07_statistics.py</span>
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+    </div>
+    <pre><code><span class="cm"># Population breakdown</span>
+counts <span class="op">=</span> df_clean[<span class="str">'population'</span>].<span class="fn">value_counts</span>()
+
+<span class="kw">for</span> pop <span class="kw">in</span> [<span class="str">'main_sequence'</span>, <span class="str">'red_giant'</span>, <span class="str">'white_dwarf'</span>]:
+    n   <span class="op">=</span> counts.<span class="fn">get</span>(pop, <span class="num">0</span>)
+    pct <span class="op">=</span> <span class="num">100</span> <span class="op">*</span> n <span class="op">/</span> <span class="fn">len</span>(df_clean)
+    print(<span class="fn">f</span><span class="str">"{pop:20s}  {n:>5,}  ({pct:.1f}%)"</span>)
+
+<span class="cm"># Temperature statistics</span>
+print(df_clean[<span class="str">'teff_gspphot'</span>].<span class="fn">describe</span>())
+
+<span class="cm"># Distance range</span>
+print(<span class="fn">f</span><span class="str">"Nearest star: {df_clean['distance_pc'].min():.1f} pc"</span>)
+print(<span class="fn">f</span><span class="str">"Farthest star: {df_clean['distance_pc'].max():.1f} pc"</span>)</code></pre>
+  </div>
+
+  <div class="concept">
+    <div class="concept-label">Interpreting your HR diagram</div>
+    <p>The positions of stars on the HR diagram reveal their <strong>evolutionary stage</strong>, not just their current properties. A star's position changes as it ages — it begins on the main sequence, moves to the red giant branch, and ends as a white dwarf (for Sun-like stars) or a neutron star/black hole (for massive stars).</p>
+  </div>
+
+  <div class="quiz">
+    <div class="quiz-title">✦ Final Lab-Book Questions — write full answers</div>
+    <ol>
+      <li><strong>Pattern:</strong> What fraction of your sample are main-sequence stars? Why do you think this fraction is so high?</li>
+      <li><strong>Physics:</strong> Red giants are brighter than main-sequence stars of the same colour (same temperature). What does this imply about their size? Use the Stefan-Boltzmann law: L ∝ R² T⁴.</li>
+      <li><strong>Paradox:</strong> White dwarfs are hot (blue) but very faint. How is this possible? What does it tell you about their radius?</li>
+      <li><strong>Database thinking:</strong> We queried <code>WHERE parallax &gt; 5</code>. This biases our sample toward <em>nearby</em> stars. How might the HR diagram look different if we could observe a volume 10× larger? Which populations would become more or less prominent?</li>
+      <li><strong>Extension:</strong> Modify the classify_star function to add a fourth category: <strong>subgiant</strong> — stars beginning to leave the main sequence (M between 3–5, bp_rp between 0.5–1.2). How many are in your sample?</li>
+    </ol>
+  </div>
+
+  <div class="annotation success">
+    <div class="ann-icon">🎓</div>
+    <p><strong>You've completed the pipeline.</strong> You sent an ADQL query to a database of 1.5 billion stars, filtered it with pandas boolean indexing, applied the distance modulus formula using numpy, and produced a colour-coded HR diagram with annotated stellar populations — the same analysis professional astronomers perform with this dataset.</p>
+  </div>
+</div>
+
+<!-- ════ FOOTER ════ -->
+<hr class="divider">
+<div style="text-align:center;padding:40px 0;color:var(--muted);font-size:0.85rem;font-style:italic;">
+  <div style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--text);margin-bottom:8px;">Fields, Light &amp; Cosmos</div>
+  Week 8 · Gaia HR Diagram · Dwight School London<br>
+  Open the companion notebook <code>gaia_hr_diagram.ipynb</code> to run all code interactively.
+</div>
+
+</div><!-- /page -->
+
+<script>
+// Progress bar
+window.addEventListener('scroll', () => {
+  const s = document.documentElement.scrollTop;
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  document.getElementById('topbar').style.transform = `scaleX(${s/h})`;
+});
+
+// Active nav tab
+const tabs = document.querySelectorAll('.nav-tab');
+const anchors = ['mod0','mod1','mod2','mod3','mod4','mod5','mod6','mod7'];
+
+window.addEventListener('scroll', () => {
+  let current = 0;
+  anchors.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el && el.getBoundingClientRect().top < 120) current = i;
+  });
+  tabs.forEach((t, i) => t.classList.toggle('active', i === current));
+});
+
+// Copy button
+function copyCode(btn) {
+  const pre = btn.closest('.code-wrapper').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'copied ✓';
+    setTimeout(() => btn.textContent = 'copy', 2000);
+  });
+}
+</script>
+</body>
+</html>
